@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}{{ board.name }}{% endblock %}
+{% block page_name %}Board: {{ board.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0" style="color: {{ board.color }}">
+            <span class="me-2" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:{{ board.color }}"></span>
+            {{ board.name }}
+        </h2>
+        {% if board.description %}<p class="text-muted mb-0">{{ board.description }}</p>{% endif %}
+        <small class="text-muted">
+            <i class="bi bi-person me-1"></i>Owner: {{ board.owner.get_full_name|default:board.owner.username }}
+            &nbsp;&bull;&nbsp;
+            <i class="bi bi-people me-1"></i>{{ board.members.count }} member(s)
+            &nbsp;&bull;&nbsp;
+            Progress: {{ board.get_progress }}%
+        </small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'task_create_for_board' board.pk %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Add Task
+        </a>
+        {% if board.owner == request.user %}
+        <a href="{% url 'board_edit' board.pk %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-pencil"></i>
+        </a>
+        <a href="{% url 'board_delete' board.pk %}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-trash"></i>
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Kanban Board -->
+<div class="row g-3">
+    <!-- To Do -->
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kanban-col">
+            <div class="kanban-col-header">
+                <span>📋 To Do</span>
+                <span class="kanban-count">{{ tasks_by_status.todo.count }}</span>
+            </div>
+            {% for task in tasks_by_status.todo %}
+            <a href="{% url 'task_detail' task.pk %}" class="task-card">
+                <div class="task-title">{{ task.title }}</div>
+                <div class="d-flex gap-1 flex-wrap">
+                    <span class="badge bg-{{ task.get_priority_color }} priority-badge">{{ task.get_priority_display }}</span>
+                    {% if task.due_date %}
+                    <span class="badge bg-light text-dark priority-badge">
+                        <i class="bi bi-calendar3"></i> {{ task.due_date|date:"M d" }}
+                    </span>
+                    {% endif %}
+                </div>
+                {% if task.assigned_to %}
+                <div class="mt-1"><small class="text-muted"><i class="bi bi-person-fill me-1"></i>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</small></div>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="text-center text-muted py-3 small">No tasks here</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kanban-col" style="background:#eef2ff">
+            <div class="kanban-col-header" style="color:#4361ee">
+                <span>🔄 In Progress</span>
+                <span class="kanban-count">{{ tasks_by_status.in_progress.count }}</span>
+            </div>
+            {% for task in tasks_by_status.in_progress %}
+            <a href="{% url 'task_detail' task.pk %}" class="task-card">
+                <div class="task-title">{{ task.title }}</div>
+                <div class="d-flex gap-1 flex-wrap">
+                    <span class="badge bg-{{ task.get_priority_color }} priority-badge">{{ task.get_priority_display }}</span>
+                    {% if task.due_date %}
+                    <span class="badge {% if task.is_overdue %}bg-danger{% else %}bg-light text-dark{% endif %} priority-badge">
+                        <i class="bi bi-calendar3"></i> {{ task.due_date|date:"M d" }}
+                    </span>
+                    {% endif %}
+                </div>
+                {% if task.assigned_to %}
+                <div class="mt-1"><small class="text-muted"><i class="bi bi-person-fill me-1"></i>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</small></div>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="text-center text-muted py-3 small">No tasks here</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Under Review -->
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kanban-col" style="background:#fff8e6">
+            <div class="kanban-col-header" style="color:#e09900">
+                <span>🔍 Under Review</span>
+                <span class="kanban-count">{{ tasks_by_status.review.count }}</span>
+            </div>
+            {% for task in tasks_by_status.review %}
+            <a href="{% url 'task_detail' task.pk %}" class="task-card">
+                <div class="task-title">{{ task.title }}</div>
+                <div class="d-flex gap-1 flex-wrap">
+                    <span class="badge bg-{{ task.get_priority_color }} priority-badge">{{ task.get_priority_display }}</span>
+                </div>
+                {% if task.assigned_to %}
+                <div class="mt-1"><small class="text-muted"><i class="bi bi-person-fill me-1"></i>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</small></div>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="text-center text-muted py-3 small">No tasks here</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Done -->
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kanban-col" style="background:#edfaf4">
+            <div class="kanban-col-header" style="color:#198754">
+                <span>✅ Done</span>
+                <span class="kanban-count">{{ tasks_by_status.done.count }}</span>
+            </div>
+            {% for task in tasks_by_status.done %}
+            <a href="{% url 'task_detail' task.pk %}" class="task-card">
+                <div class="task-title" style="text-decoration: line-through; color: #aaa">{{ task.title }}</div>
+                {% if task.assigned_to %}
+                <div class="mt-1"><small class="text-muted"><i class="bi bi-person-fill me-1"></i>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</small></div>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="text-center text-muted py-3 small">No tasks here</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

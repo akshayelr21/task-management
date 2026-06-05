@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Team Members{% endblock %}
+{% block page_name %}Team Members{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <h2>Team Members</h2>
+    <p>All registered users in the system</p>
+</div>
+
+<div class="row g-3">
+    {% for user in users %}
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'user_profile_detail' user.pk %}" class="text-decoration-none">
+            <div class="form-card d-flex align-items-center gap-3" style="transition: all 0.2s;">
+                <div class="user-avatar" style="width:52px;height:52px;font-size:1.2rem;background:#4361ee;flex-shrink:0">
+                    {{ user.username|first|upper }}
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="text-muted small">@{{ user.username }}</div>
+                    <span class="badge bg-light text-dark mt-1" style="font-size:0.7rem">
+                        {{ user.profile.get_role_display|default:"Member" }}
+                    </span>
+                </div>
+                <div class="ms-auto text-end">
+                    <div class="fw-bold text-dark">{{ user.assigned_tasks.count }}</div>
+                    <div class="text-muted" style="font-size:0.7rem">tasks</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

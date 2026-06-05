@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block page_name %}Task Detail{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="form-card mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h3 class="fw-bold">{{ task.title }}</h3>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <span class="badge bg-{{ task.get_status_color }}">{{ task.get_status_display }}</span>
+                        <span class="badge bg-{{ task.get_priority_color }}">{{ task.get_priority_display }} Priority</span>
+                        {% if task.is_overdue %}
+                        <span class="badge bg-danger">Overdue</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'task_edit' task.pk %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </a>
+                    <a href="{% url 'task_delete' task.pk %}" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </div>
+            </div>
+
+            {% if task.description %}
+            <div class="mb-4">
+                <h6 class="text-muted fw-semibold">DESCRIPTION</h6>
+                <p>{{ task.description }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Quick Status Update -->
+            <div class="mb-3">
+                <h6 class="text-muted fw-semibold mb-2">UPDATE STATUS</h6>
+                <form method="post" action="{% url 'task_update_status' task.pk %}">
+                    {% csrf_token %}
+                    <div class="d-flex gap-2 flex-wrap">
+                        {% for value, label in task.STATUS_CHOICES %}
+                        <button type="submit" name="status" value="{{ value }}"
+                            class="btn btn-sm {% if task.status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            {{ label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Comments -->
+        <div class="form-card">
+            <h5 class="fw-bold mb-3">
+                <i class="bi bi-chat-left-text me-2"></i>Comments ({{ comments.count }})
+            </h5>
+            {% for comment in comments %}
+            <div class="d-flex gap-3 mb-3 pb-3 border-bottom">
+                <div class="user-avatar flex-shrink-0" style="background:#4361ee">
+                    {{ comment.author.username|first|upper }}
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <strong class="small">{{ comment.author.get_full_name|default:comment.author.username }}</strong>
+                        <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                    </div>
+                    <p class="mb-0 mt-1">{{ comment.content }}</p>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted small">No comments yet.</p>
+            {% endfor %}
+
+            <form method="post">
+                {% csrf_token %}
+                {{ comment_form.content }}
+                <button type="submit" class="btn btn-primary btn-sm mt-2">
+                    <i class="bi bi-send me-1"></i>Add Comment
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sidebar Info -->
+    <div class="col-lg-4">
+        <div class="form-card mb-3">
+            <h6 class="text-muted fw-semibold mb-3">TASK DETAILS</h6>
+            <div class="mb-3">
+                <small class="text-muted d-block">Board</small>
+                <a href="{% url 'board_detail' task.board.pk %}" class="fw-semibold text-decoration-none">
+                    <i class="bi bi-kanban me-1"></i>{{ task.board.name }}
+                </a>
+            </div>
+            <div class="mb-3">
+                <small class="text-muted d-block">Assigned To</small>
+                {% if task.assigned_to %}
+                <a href="{% url 'user_profile_detail' task.assigned_to.pk %}" class="fw-semibold text-decoration-none">
+                    <i class="bi bi-person me-1"></i>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}
+                </a>
+                {% else %}
+                <span class="text-muted">Unassigned</span>
+                {% endif %}
+            </div>
+            <div class="mb-3">
+                <small class="text-muted d-block">Created By</small>
+                <span class="fw-semibold">{{ task.created_by.get_full_name|default:task.created_by.username }}</span>
+            </div>
+            {% if task.due_date %}
+            <div class="mb-3">
+                <small class="text-muted d-block">Due Date</small>
+                <span class="fw-semibold {% if task.is_overdue %}text-danger{% endif %}">
+                    <i class="bi bi-calendar3 me-1"></i>{{ task.due_date|date:"F d, Y" }}
+                    {% if task.is_overdue %}<span class="badge bg-danger ms-1">Overdue</span>{% endif %}
+                </span>
+            </div>
+            {% endif %}
+            <div class="mb-3">
+                <small class="text-muted d-block">Created</small>
+                <span>{{ task.created_at|date:"M d, Y" }}</span>
+            </div>
+            <div>
+                <small class="text-muted d-block">Last Updated</small>
+                <span>{{ task.updated_at|timesince }} ago</span>
+            </div>
+        </div>
+
+        <a href="{% url 'board_detail' task.board.pk %}" class="btn btn-outline-secondary w-100">
+            <i class="bi bi-arrow-left me-1"></i>Back to Board
+        </a>
+    </div>
+</div>
+{% endblock %}

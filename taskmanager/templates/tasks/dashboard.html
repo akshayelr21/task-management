@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_name %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Welcome back, {{ user.get_full_name|default:user.username }}! 👋</h2>
+    <p>Here's your task overview for today</p>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#e8edff">
+                <i class="bi bi-list-task" style="color:#4361ee"></i>
+            </div>
+            <div>
+                <div class="stat-number">{{ total_tasks }}</div>
+                <div class="stat-label">Total Tasks</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#fff3cd">
+                <i class="bi bi-clock" style="color:#ffc107"></i>
+            </div>
+            <div>
+                <div class="stat-number">{{ todo_count }}</div>
+                <div class="stat-label">To Do</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#cfe2ff">
+                <i class="bi bi-arrow-repeat" style="color:#0d6efd"></i>
+            </div>
+            <div>
+                <div class="stat-number">{{ in_progress_count }}</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#d1e7dd">
+                <i class="bi bi-check-circle" style="color:#198754"></i>
+            </div>
+            <div>
+                <div class="stat-number">{{ done_count }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if overdue_count %}
+<div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+    <span>You have <strong>{{ overdue_count }}</strong> overdue task(s)! 
+    <a href="{% url 'my_tasks' %}?status=in_progress" class="alert-link">View now</a></span>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- My Boards -->
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">My Boards</h5>
+            <a href="{% url 'board_create' %}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-plus-lg me-1"></i>New Board
+            </a>
+        </div>
+        {% if boards %}
+        <div class="row g-3">
+            {% for board in boards %}
+            <div class="col-md-6">
+                <a href="{% url 'board_detail' board.pk %}" class="text-decoration-none">
+                    <div class="board-card">
+                        <div class="board-card-header" style="background: {{ board.color }}"></div>
+                        <div class="board-card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="board-card-title">{{ board.name }}</div>
+                                <span class="badge bg-light text-dark">{{ board.get_task_count }} tasks</span>
+                            </div>
+                            {% if board.description %}
+                            <p class="text-muted small mb-2">{{ board.description|truncatechars:60 }}</p>
+                            {% endif %}
+                            <div class="progress" style="height: 5px; border-radius: 10px;">
+                                <div class="progress-bar" style="width: {{ board.get_progress }}%; background: {{ board.color }}"></div>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <small class="text-muted">Progress</small>
+                                <small class="text-muted fw-semibold">{{ board.get_progress }}%</small>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5 bg-white rounded-3">
+            <i class="bi bi-kanban display-4 text-muted"></i>
+            <p class="text-muted mt-2">No boards yet. Create your first board!</p>
+            <a href="{% url 'board_create' %}" class="btn btn-primary">Create Board</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent Tasks -->
+    <div class="col-lg-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Recent Activity</h5>
+            <a href="{% url 'my_tasks' %}" class="btn btn-sm btn-link text-decoration-none">View all</a>
+        </div>
+        {% if recent_tasks %}
+        {% for task in recent_tasks %}
+        <a href="{% url 'task_detail' task.pk %}" class="task-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="task-title">{{ task.title|truncatechars:45 }}</div>
+                <span class="badge bg-{{ task.get_status_color }} ms-2" style="font-size:0.65rem">
+                    {{ task.get_status_display }}
+                </span>
+            </div>
+            <div class="d-flex gap-2 mt-1">
+                <small class="text-muted"><i class="bi bi-kanban me-1"></i>{{ task.board.name }}</small>
+                {% if task.due_date %}
+                <small class="{% if task.is_overdue %}text-danger{% else %}text-muted{% endif %}">
+                    <i class="bi bi-calendar3 me-1"></i>{{ task.due_date|date:"M d" }}
+                </small>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+        {% else %}
+        <div class="text-center py-4 bg-white rounded-3">
+            <i class="bi bi-check2-all display-6 text-muted"></i>
+            <p class="text-muted small mt-2">No recent tasks</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
