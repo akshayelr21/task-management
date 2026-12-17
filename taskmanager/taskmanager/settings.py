@@ -1,20 +1,33 @@
 """
-Django settings for TaskManager project
-Student: AKSHAY P | Reg: AZAYBOT015
-Amal College of Advanced Studies (Autonomous), Nilambur
-Fourth Semester Internship Project
+Django settings for TaskManager.
+This configuration is intended for local development.
 """
-
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-taskmanager-akshay-azaybot015-secret-key-change-in-production'
+DEBUG = os.environ.get("DJANGO_DEBUG", "true").strip().lower() in {
+    "1", "true", "yes", "on"
+}
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-local-development-only"
+    else:
+        raise ImproperlyConfigured(
+            "Set DJANGO_SECRET_KEY to a unique secret before production."
+        )
 
-DEBUG = True
-
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1"
+    ).split(",")
+    if host.strip()
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
