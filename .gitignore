@@ -1,0 +1,22 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments (the historical Tasks/ directory is a checked-in venv)
+/Tasks/
+/taskmanager/.venv/
+/taskmanager/venv/
+
+# Local app state
+*.sqlite3
+/taskmanager/media/
+/taskmanager/staticfiles/
+.env
+.env.*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
